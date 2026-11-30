@@ -49,7 +49,7 @@ release 9.9.1 good
 install INPUT_VERSION=9.9.1
 check "installs a checked release and reports it" all \
   status_is 0 -- installed 9.9.1 -- has "checksum OK" -- has "installed sonda 9.9.1" \
-  -- output_is version 9.9.1 -- output_is sonda "$(installed_bin)" \
+  -- output_is version 9.9.1 -- output_is sonda "$(native "$(installed_bin)")" \
   -- grep -q "sonda-action/bin" "$GITHUB_PATH" -- has "attestation not checked (verify-attestation: false)"
 
 install INPUT_VERSION=v9.9.1
@@ -132,15 +132,20 @@ fake_gh 1
 rm -rf "$tmp/runner_temp/sonda-action"
 install INPUT_VERSION=9.9.6 INPUT_VERIFY_ATTESTATION=true PATH="$tmp/fakegh:$PATH"
 check "an attestation that doesn't verify installs nothing" all status_is 2 -- has "doesn't verify" -- test ! -e "$(installed_bin)"
-mkdir -p "$tmp/nogh"
-for t in bash sh curl grep sed cut mktemp cp mv chmod rm mkdir tr od date cat uname dirname basename head tail wc awk xargs env; do
-  p=$(command -v "$t") && ln -sf "$p" "$tmp/nogh/$t"
-done
-command -v sha256sum > /dev/null && ln -sf "$(command -v sha256sum)" "$tmp/nogh/sha256sum"
-command -v shasum > /dev/null && ln -sf "$(command -v shasum)" "$tmp/nogh/shasum"
-command -v cygpath > /dev/null && ln -sf "$(command -v cygpath)" "$tmp/nogh/cygpath"
-install INPUT_VERSION=9.9.6 INPUT_VERIFY_ATTESTATION=true PATH="$tmp/nogh"
-check "a runner without gh skips the check with a notice" all status_is 0 -- has "this runner has no gh"
+# A PATH of only the tools the script uses, gh left out. Not on Windows:
+# a symlinked bash can't find its DLLs there.
+if command -v cygpath > /dev/null 2>&1; then
+  echo "skipped: a runner without gh (Windows)"
+else
+  mkdir -p "$tmp/nogh"
+  for t in bash sh curl grep sed cut mktemp cp mv chmod rm mkdir tr od date cat uname dirname basename head tail wc awk xargs env; do
+    p=$(command -v "$t") && ln -sf "$p" "$tmp/nogh/$t"
+  done
+  command -v sha256sum > /dev/null && ln -sf "$(command -v sha256sum)" "$tmp/nogh/sha256sum"
+  command -v shasum > /dev/null && ln -sf "$(command -v shasum)" "$tmp/nogh/shasum"
+  install INPUT_VERSION=9.9.6 INPUT_VERIFY_ATTESTATION=true PATH="$tmp/nogh"
+  check "a runner without gh skips the check with a notice" all status_is 0 -- has "this runner has no gh"
+fi
 install INPUT_VERSION=9.9.6 INPUT_VERIFY_ATTESTATION=maybe
 check "a boolean input that isn't true or false is an error" all status_is 2 -- has "must be 'true' or 'false', not 'maybe'"
 

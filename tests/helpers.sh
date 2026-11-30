@@ -77,6 +77,11 @@ file_url() { # DIR
   fi
 }
 
+# PATH as the action reports it in its outputs: native on Windows.
+native() { # PATH
+  if command -v cygpath > /dev/null 2>&1; then cygpath -w "$1"; else printf '%s\n' "$1"; fi
+}
+
 finish() {
   echo
   if [ "$fails" -eq 0 ]; then

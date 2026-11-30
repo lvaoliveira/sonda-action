@@ -8,6 +8,7 @@
 #   nosarif   the JSON report, but nothing on the SARIF run
 #   badjson   a file that isn't JSON
 #   warnings  like pass, with a warning in the report
+# $FAKE_SONDA_BASIS, when set, replaces the JSON report's new_code_basis.
 # `--version` reports $FAKE_SONDA_VERSION (default 0.4.0).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -39,4 +40,7 @@ case "$format:$mode" in
   sarif:*) cp "$here/report.sarif" "$out" ;;
   *) echo "fake sonda: unexpected format $format" >&2; exit 9 ;;
 esac
+if [ "$format" = json ] && [ -n "${FAKE_SONDA_BASIS:-}" ] && [ "$mode" != badjson ]; then
+  jq --arg b "$FAKE_SONDA_BASIS" '.new_code_basis = $b' "$out" > "$out.tmp" && mv "$out.tmp" "$out"
+fi
 echo "sonda: quality gate PASSED — report written to $out" >&2

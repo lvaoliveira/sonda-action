@@ -95,11 +95,21 @@ done
 scan INPUT_ARGS="--no-gate"
 check "--no-gate in args is harmless: the gate is read from the report" all status_is 0 -- output_is quality-gate-status passed
 
-# New code in CI: the report says what it compared with.
+# New code in CI: the report says what it compared with. A fall-through to
+# the default branch or uncommitted changes means the base commit wasn't
+# there; a reference given on purpose is fine.
 scan GITHUB_EVENT_NAME=pull_request
 check "a pull request whose new code is the pull request's: no warning" all status_is 0 -- lacks "::warning::"
-scan GITHUB_EVENT_NAME=push
-check "a push whose new code isn't the push's warns about fetch-depth" all status_is 0 -- has "::warning::New code is" -- has "fetch-depth: 0"
+scan GITHUB_EVENT_NAME=push FAKE_SONDA_BASIS=uncommitted
+check "a push whose new code fell through to uncommitted changes warns about fetch-depth" all status_is 0 -- has "::warning::New code is" -- has "fetch-depth: 0"
+scan GITHUB_EVENT_NAME=pull_request FAKE_SONDA_BASIS=default_branch
+check "a pull request whose new code fell through to the default branch warns too" all status_is 0 -- has "fetch-depth: 0"
+for basis in given whole_project push; do
+  scan GITHUB_EVENT_NAME=push FAKE_SONDA_BASIS=$basis
+  check "a push with new code '$basis' doesn't warn" all status_is 0 -- lacks "::warning::"
+done
+scan FAKE_SONDA_BASIS=uncommitted
+check "outside GitHub's events there's nothing to warn about" all status_is 0 -- lacks "::warning::"
 
 scan SONDA=
 check "without the install step's output it stops" all status_is 2 -- has "install step didn't run"

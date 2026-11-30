@@ -95,15 +95,16 @@ new_issue_lines() { # LIMIT
     "\(.path):\(.line):\(.column)  \(.severity | ascii_upcase)  \(.category)  \(.rule)  \(.message)"' "$report" | sanitize
 }
 
-# A GitHub Actions pull request or push whose new code wasn't the pull
-# request's or the push's: the base commit wasn't in the clone (ADR-0010
-# falls through), which a shallow checkout causes. The gate then judged
-# something else, most often nothing.
+# A GitHub Actions pull request or push whose new code fell through to the
+# default branch or to uncommitted changes (ADR-0010's last two steps):
+# the base commit wasn't in the clone, which a shallow checkout causes,
+# and the gate judged something else, most often nothing. A reference
+# given with --new-code (`given`, or `none` for the whole project) is a
+# choice, not a fall-through, and isn't warned about.
 check_new_code_basis() { # BASIS
   local event=${GITHUB_EVENT_NAME:-}
   case "$event:$1" in
-    pull_request:pull_request | push:push | pull_request: | push:) ;;
-    pull_request:* | push:*)
+    pull_request:default_branch | pull_request:uncommitted | push:default_branch | push:uncommitted)
       warn "New code is '$new_code' rather than this $event's changes: the base commit isn't in the checkout. Use actions/checkout with 'fetch-depth: 0' so the gate judges what changed."
       ;;
   esac

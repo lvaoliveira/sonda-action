@@ -1,0 +1,20 @@
+# The two-minute setup: every push to main and every pull request is
+# scanned, the gate judges what changed, findings go to code scanning.
+name: sonda
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  security-events: write   # the SARIF upload; drop it with upload-sarif: false
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the base branch or the pushed range: what "new code" is
+      - uses: lvaoliveira/sonda-action@v1
+        with:
+          version: 0.4.0

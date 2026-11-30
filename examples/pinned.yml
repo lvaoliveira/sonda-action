@@ -1,0 +1,23 @@
+# Everything pinned: the action to a commit (the tag in the comment, as
+# Dependabot keeps it), sonda to a release. The same commit scanned twice
+# gives the same report, this year and next.
+name: sonda
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lvaoliveira/sonda-action@0000000000000000000000000000000000000000 # v1.0.0: replace with the release's commit
+        with:
+          version: 0.4.0
+          args: --coverage coverage/lcov.info   # from a test step before this one

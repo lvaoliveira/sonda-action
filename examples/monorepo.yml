@@ -1,0 +1,27 @@
+# One job per project in a monorepo. Each gets its own code scanning
+# category (sonda:<path>), so the uploads don't overwrite each other, and
+# its SARIF locations are made relative to the repository's root.
+name: sonda
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  sonda:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [services/api, services/worker, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: lvaoliveira/sonda-action@v1
+        with:
+          version: 0.4.0
+          path: ${{ matrix.project }}
+          config: ${{ matrix.project }}/sonda.toml

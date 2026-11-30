@@ -1,0 +1,25 @@
+# Adopting sonda on a project with history: see what it finds without
+# failing anything yet. The gate is in the log, the summary and the
+# outputs; nothing turns red. Switch quality-gate to true when ready, or
+# write a baseline first (sonda scan --write-baseline, see sonda's docs).
+name: sonda (informational)
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: lvaoliveira/sonda-action@v1
+        id: sonda
+        with:
+          version: 0.4.0
+          quality-gate: false
+          upload-sarif: false   # no security-events permission needed
+      - run: echo "gate ${{ steps.sonda.outputs.quality-gate-status }}, ${{ steps.sonda.outputs.issues-new }} new issues of ${{ steps.sonda.outputs.issues-total }}"

@@ -1,0 +1,30 @@
+# Pull requests only, with the gate's configuration taken from the base
+# branch: a pull request can then not weaken its own gate by editing
+# sonda.toml. Forks are handled: their token can't upload SARIF, so the
+# action skips the upload and still reports the gate.
+name: sonda
+on:
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The base branch's sonda.toml
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/trusted"
+          git show "origin/$BASE:sonda.toml" > "$RUNNER_TEMP/trusted/sonda.toml" 2> /dev/null ||
+            echo "no sonda.toml on $BASE; sonda's defaults apply"
+          echo "config=$(test -s "$RUNNER_TEMP/trusted/sonda.toml" && echo "$RUNNER_TEMP/trusted/sonda.toml")" >> "$GITHUB_OUTPUT"
+        id: trusted
+      - uses: lvaoliveira/sonda-action@v1
+        with:
+          version: 0.4.0
+          config: ${{ steps.trusted.outputs.config }}

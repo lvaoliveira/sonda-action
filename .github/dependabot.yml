@@ -1,0 +1,11 @@
+# The actions this action and its workflows pin by commit: Dependabot
+# proposes the updates, with the tag in the comment kept current.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

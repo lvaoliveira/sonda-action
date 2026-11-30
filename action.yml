@@ -1,0 +1,166 @@
+# The official GitHub Action for sonda: https://github.com/lvaoliveira/sonda
+#
+# A composite action: three shell steps around GitHub's own SARIF upload.
+# It downloads the release binary (no Rust, no server), checks it against
+# the release's checksums and build attestation, runs `sonda scan`, reads
+# the JSON report for the gate and the numbers, uploads the SARIF report to
+# code scanning, writes a job summary, and fails the job when the quality
+# gate fails. sonda decides the gate; the action only reads its verdict.
+name: sonda
+description: >-
+  Static analysis and quality gates with sonda: bugs, vulnerabilities and
+  code smells in JavaScript/TypeScript, Python, Java, C#, C/C++, Rust, Go,
+  PHP and Ruby, judged on the code your change adds. One binary, no server.
+author: Lucas Oliveira
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  version:
+    description: >-
+      The sonda release to run, such as 0.4.0, or `latest`. Pin a version
+      for reproducible results (a new release can report findings the last
+      one didn't). 0.4.0 is the oldest the action supports.
+    required: false
+    default: latest
+  path:
+    description: The directory to analyze, relative to the workspace.
+    required: false
+    default: .
+  config:
+    description: >-
+      A sonda.toml to use instead of the project's own, relative to the
+      workspace. For pull requests, load it from a trusted place (the base
+      branch) so a pull request can't weaken its own gate.
+    required: false
+    default: ""
+  args:
+    description: >-
+      More `sonda scan` arguments, quoted as in a shell, such as
+      `--coverage lcov.info --new-code origin/main`. They are split into
+      arguments and passed to sonda; no shell runs them. The format, output,
+      config and cache options are the action's own and are refused here.
+    required: false
+    default: ""
+  quality-gate:
+    description: >-
+      `true` fails the job when sonda's quality gate fails; `false` reports
+      the gate (log, summary, outputs) without failing. A scan that can't
+      run fails the job either way.
+    required: false
+    default: "true"
+  sarif:
+    description: Also write a SARIF 2.1.0 report (output `sarif-file`).
+    required: false
+    default: "true"
+  upload-sarif:
+    description: >-
+      Upload the SARIF report to GitHub code scanning, with
+      github/codeql-action/upload-sarif. Needs `security-events: write` and
+      code scanning on the repository; skipped for pull requests from forks,
+      whose token can't write it. Ignored when `sarif` is false.
+    required: false
+    default: "true"
+  verify-attestation:
+    description: >-
+      Verify the binary's build attestation with `gh attestation verify`
+      (that lvaoliveira/sonda's release workflow built it), besides its
+      checksum. Skipped with a notice where gh or a token is missing.
+    required: false
+    default: "true"
+  token:
+    description: >-
+      The GitHub token for the attestation check and the SARIF upload. The
+      default is enough; the upload needs `security-events: write` on it.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The sonda version that ran, such as 0.4.0.
+    value: ${{ steps.install.outputs.version }}
+  quality-gate-status:
+    description: "`passed` or `failed`, whatever `quality-gate` says."
+    value: ${{ steps.scan.outputs.quality-gate-status }}
+  report-file:
+    description: The JSON report (report_version 1), with every issue, measure and gate condition.
+    value: ${{ steps.scan.outputs.report-file }}
+  sarif-file:
+    description: The SARIF report; empty when `sarif` is false.
+    value: ${{ steps.scan.outputs.sarif-file }}
+  sarif-upload:
+    description: "`uploaded`, `failed`, `skipped` (a fork's pull request) or `disabled`."
+    value: ${{ steps.verdict.outputs.sarif-upload }}
+  issues-total:
+    description: Issues found in the whole project.
+    value: ${{ steps.scan.outputs.issues-total }}
+  issues-new:
+    description: Issues on new code.
+    value: ${{ steps.scan.outputs.issues-new }}
+  files-analyzed:
+    description: Files analyzed.
+    value: ${{ steps.scan.outputs.files-analyzed }}
+  analysis-duration:
+    description: Seconds the scan took (the JSON run, plus the SARIF run), such as 4.2.
+    value: ${{ steps.scan.outputs.analysis-duration }}
+  new-code:
+    description: What counted as new code, in sonda's words (such as "changes since the merge base with origin/main").
+    value: ${{ steps.scan.outputs.new-code }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      name: Install sonda
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_VERIFY_ATTESTATION: ${{ inputs.verify-attestation }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: '"$GITHUB_ACTION_PATH/scripts/install.sh"'
+
+    - id: scan
+      name: sonda scan
+      shell: bash
+      env:
+        SONDA: ${{ steps.install.outputs.sonda }}
+        SONDA_VERSION: ${{ steps.install.outputs.version }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+      run: '"$GITHUB_ACTION_PATH/scripts/scan.sh"'
+
+    # GitHub's own uploader, pinned to a commit. Not for a fork's pull
+    # request: its token is read-only, so the upload can only fail. It
+    # continues on error so the verdict step can say what went wrong and
+    # still report the gate.
+    - id: upload
+      name: Upload SARIF to code scanning
+      if: >-
+        inputs.sarif == 'true' && inputs.upload-sarif == 'true'
+        && steps.scan.outputs.sarif-file != ''
+        && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+        category: ${{ steps.scan.outputs.sarif-category }}
+        token: ${{ inputs.token }}
+
+    - id: verdict
+      name: Quality gate
+      shell: bash
+      env:
+        INPUT_QUALITY_GATE: ${{ inputs.quality-gate }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+        UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+        IS_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        REPORT_FILE: ${{ steps.scan.outputs.report-file }}
+        SARIF_FILE: ${{ steps.scan.outputs.sarif-file }}
+        SONDA_VERSION: ${{ steps.install.outputs.version }}
+        DURATION: ${{ steps.scan.outputs.analysis-duration }}
+        NEW_CODE: ${{ steps.scan.outputs.new-code }}
+      run: '"$GITHUB_ACTION_PATH/scripts/verdict.sh"'

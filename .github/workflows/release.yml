@@ -1,0 +1,33 @@
+name: Release
+
+# Publishing a release vX.Y.Z (through the GitHub UI or `gh release
+# create`) moves the major tag vX to it, so `uses: lvaoliveira/sonda-action@v1`
+# gets every 1.x release while `@v1.0.0` stays where it is. RELEASING.md has
+# the whole procedure.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  major-tag:
+    if: startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Move the major tag to this release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG isn't vX.Y.Z; the major tag wasn't moved"; exit 1; }
+          major=${TAG%%.*}
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git tag -f -a "$major" "refs/tags/$TAG^{}" -m "sonda-action $major, at $TAG"
+          git push -f origin "refs/tags/$major"
+          echo "::notice::$major now points at $TAG"

@@ -50,7 +50,7 @@ install INPUT_VERSION=9.9.1
 check "installs a checked release and reports it" all \
   status_is 0 -- installed 9.9.1 -- has "checksum OK" -- has "installed sonda 9.9.1" \
   -- output_is version 9.9.1 -- output_is sonda "$(native "$(installed_bin)")" \
-  -- grep -q "sonda-action/bin" "$GITHUB_PATH" -- has "attestation not checked (verify-attestation: false)"
+  -- grep -qE 'sonda-action[/\\]bin' "$GITHUB_PATH" -- has "attestation not checked (verify-attestation: false)"
 
 install INPUT_VERSION=v9.9.1
 check "takes a leading v" all status_is 0 -- output_is version 9.9.1

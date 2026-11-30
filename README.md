@@ -256,7 +256,7 @@ you rely on:
   what Dependabot keeps updated, with the tag in a comment:
 
   ```yaml
-  - uses: lvaoliveira/sonda-action@<sha> # v1.0.0
+  - uses: lvaoliveira/sonda-action@e35cb081859f316c7fb86d61eda861af1c2f071e # v1.0.0
   ```
 
 - **sonda** (`version:`). `latest` is convenient and always current, but a

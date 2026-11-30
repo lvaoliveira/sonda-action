@@ -33,6 +33,8 @@ jobs:
             %w[name description author branding inputs outputs runs].each { |k| abort "action.yml: no #{k}" unless a[k] }
             abort "action.yml: not composite" unless a["runs"]["using"] == "composite"
             %w[icon color].each { |k| abort "action.yml: branding has no #{k}" unless a["branding"][k] }
+            abort "action.yml: the Marketplace wants a description under 125 characters (#{a["description"].length})" unless a["description"].length < 125
+            abort "action.yml: the Marketplace wants a name no user or action has; sonda is taken" if a["name"].strip.downcase == "sonda"
             a["inputs"].each { |n, i| abort "input #{n} has no description" unless i["description"] }
             a["outputs"].each { |n, o| abort "output #{n} has no description or value" unless o["description"] && o["value"] }
             puts "action.yml: #{a["inputs"].size} inputs, #{a["outputs"].size} outputs"'

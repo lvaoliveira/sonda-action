@@ -6,6 +6,14 @@ All notable changes to sonda-action. The format follows
 
 ## Unreleased
 
+## 1.0.1 - 2026-11-30
+
+### Changed
+
+- `action.yml`'s name is "sonda static analysis" and its description is
+  under 125 characters: what the GitHub Marketplace requires to list it.
+  Nothing a workflow sees changes.
+
 ## 1.0.0 - 2026-11-30
 
 ### Added

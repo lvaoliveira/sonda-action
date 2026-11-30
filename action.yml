@@ -6,11 +6,10 @@
 # the JSON report for the gate and the numbers, uploads the SARIF report to
 # code scanning, writes a job summary, and fails the job when the quality
 # gate fails. sonda decides the gate; the action only reads its verdict.
-name: sonda
-description: >-
-  Static analysis and quality gates with sonda: bugs, vulnerabilities and
-  code smells in JavaScript/TypeScript, Python, Java, C#, C/C++, Rust, Go,
-  PHP and Ruby, judged on the code your change adds. One binary, no server.
+# The Marketplace wants a name no other action, user or organization has
+# (so not "sonda") and a description under 125 characters.
+name: sonda static analysis
+description: "Static analysis and quality gates with sonda: one binary, no server. A failed gate fails the job; SARIF to code scanning."
 author: Lucas Oliveira
 branding:
   icon: shield

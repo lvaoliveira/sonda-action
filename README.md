@@ -232,6 +232,12 @@ secrets against the fork's code. To decorate forks' pull requests from a
 sonda server instead, sonda ships [reusable workflows that scan and upload
 apart](https://github.com/lvaoliveira/sonda/blob/main/docs/server.md#pull-requests-ci-cant-upload-scan-then-upload-apart).
 
+**With a sonda server.** `args: --upload --server … --project …` sends the
+analysis to your server as `sonda scan --upload` does (with `SONDA_TOKEN`
+in the step's `env`). Two gates then exist: the action reports the local
+one, from the report; the server's, with its reviews, comes back as the
+server's own check and comment on the pull request.
+
 **New code in other events.** For `workflow_dispatch`, `schedule` or
 another CI's checkout, say what to compare with: `args: --new-code
 origin/main`, or `--new-code none` to judge the whole project. sonda's

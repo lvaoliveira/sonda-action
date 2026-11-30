@@ -6,6 +6,8 @@ All notable changes to sonda-action. The format follows
 
 ## Unreleased
 
+## 1.0.0 - 2026-11-30
+
 ### Added
 
 - The action: installs a sonda release binary (checksum and build

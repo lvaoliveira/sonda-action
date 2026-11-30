@@ -40,7 +40,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/examples/.github/workflows"
           cp examples/*.yml "$RUNNER_TEMP/examples/.github/workflows/"
-          docker run --rm -v "$RUNNER_TEMP/examples:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yml
+          cd "$RUNNER_TEMP/examples"
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yml
 
   # The scripts with fake releases and a fake sonda: no network.
   unit:

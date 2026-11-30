@@ -40,7 +40,7 @@ release() { # VERSION MODE [PLATFORM] [REPORTS]
   esac
 }
 install() { # [VAR=VALUE...]
-  run_script "$script" SONDA_RELEASES_URL="file://$tmp/releases" INPUT_VERIFY_ATTESTATION=false "$@"
+  run_script "$script" SONDA_RELEASES_URL="$(file_url "$tmp/releases")" INPUT_VERIFY_ATTESTATION=false "$@"
 }
 installed_bin() { echo "$tmp/runner_temp/sonda-action/bin/sonda$ext"; }
 installed() { [ -x "$(installed_bin)" ] && [ "$("$(installed_bin)" --version)" = "sonda $1" ]; }

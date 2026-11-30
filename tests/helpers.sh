@@ -67,6 +67,16 @@ get_output() { # NAME
 output_is() { [ "$(get_output "$1")" = "$2" ]; }
 summary_has() { grep -q -F -e "$1" "$GITHUB_STEP_SUMMARY"; }
 
+# A file:// URL for DIR, as this machine's curl reads it: on Windows, Git
+# Bash's /tmp/x is C:/Users/.../Temp/x to the native curl.exe.
+file_url() { # DIR
+  if command -v cygpath > /dev/null 2>&1; then
+    printf 'file:///%s\n' "$(cygpath -m "$1")"
+  else
+    printf 'file://%s\n' "$1"
+  fi
+}
+
 finish() {
   echo
   if [ "$fails" -eq 0 ]; then

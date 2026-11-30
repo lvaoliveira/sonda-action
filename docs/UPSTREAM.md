@@ -57,6 +57,24 @@ action doesn't do for the summary (the text report shows none either).
 **Smallest change:** `minor_issues` and `info_issues`, with `new_`
 variants, if the gate should be able to use them; otherwise nothing.
 
+## CRLF checkouts on Windows: every line is new
+
+Seen on the first `windows-latest` run of the live test: the fixture,
+freshly committed, scanned as "uncommitted changes, against HEAD" with
+every line new (5 issues, 5 new). Git for Windows sets
+`core.autocrlf=true` on GitHub's runners, so the files on disk have CRLF
+while the blobs sonda reads from the object database have LF, and
+`newcode.rs`'s `changed_lines` (a plain text diff, no line-ending
+normalization) sees every line as changed. The action's test turns
+`core.autocrlf` off for its fixture repository; a real Windows checkout
+with it on would have its whole project judged as new code, which fails
+most gates. Inferred from the symptom and the code, not yet reproduced
+by hand.
+
+**Smallest change:** normalize `\r\n` to `\n` on both sides before
+diffing in `changed_lines` (or when reading the working-tree file), as
+git itself does under `autocrlf`.
+
 ## A note on exit codes
 
 The action runs sonda with `--no-gate` and reads `gate.passed` from the

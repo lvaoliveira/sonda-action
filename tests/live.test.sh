@@ -20,9 +20,12 @@ echo "   (latest is $latest)"
 # The fixture, as a git repository with the findings committed: in a
 # checkout of this repository the files aren't new code, so the gate
 # passes; --new-code none makes the whole project new, so it fails.
+# core.autocrlf is off: Git for Windows turns it on, the checkout's files
+# then have CRLF on disk while the blobs have LF, and sonda, which reads
+# the blobs, sees every line as changed (docs/UPSTREAM.md).
 ws="$tmp/ws"
 rm -rf "$ws" && mkdir -p "$ws" && cp -R "$fixtures/project/." "$ws/"
-(cd "$ws" && git init -q && git -c user.email=t@t -c user.name=t add -A && git -c user.email=t@t -c user.name=t commit -qm fixture)
+(cd "$ws" && git init -q && git config core.autocrlf false && git -c user.email=t@t -c user.name=t add -A && git -c user.email=t@t -c user.name=t commit -qm fixture)
 live_scan() { RUN_IN="$ws" run_script "$scripts/scan.sh" SONDA="$sonda" SONDA_VERSION=0.4.0 GITHUB_WORKSPACE="$ws" "$@"; }
 
 live_scan

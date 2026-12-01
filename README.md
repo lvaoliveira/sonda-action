@@ -1,5 +1,9 @@
 # sonda-action
 
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-sonda%20static%20analysis-blue?logo=github)](https://github.com/marketplace/actions/sonda-static-analysis)
+[![Latest release](https://img.shields.io/github/v/release/lvaoliveira/sonda-action)](https://github.com/lvaoliveira/sonda-action/releases/latest)
+[![Test](https://github.com/lvaoliveira/sonda-action/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/lvaoliveira/sonda-action/actions/workflows/test.yml)
+
 **Static analysis and quality gates in your GitHub Actions workflow, in two
 minutes.** Runs [sonda](https://github.com/lvaoliveira/sonda) on your
 repository: bugs, vulnerabilities and code smells in JavaScript/TypeScript,
